@@ -10,8 +10,7 @@
 > - **The problem:** the network was built to *work*, but not to be *safe*. Anyone could get into the devices, traffic between the two offices wasn't encrypted, nothing filtered traffic at the branch, nothing watched for attacks, and there were no useful logs.
 > - **What I did:** I assessed the network and found 10 problems, planned a fix for each one, then built and secured 3 routers, 3 switches and an ASA 5505 firewall. Then I attacked my own build to check the fixes really worked.
 > - **What happened:** password guessing over SSH got locked out after 3 tries (for 300 seconds, and every attempt was logged) · a flood of pings was blocked by the IPS (20 out of 20 dropped, each one alerted) · traffic between the offices was encrypted with AES-256 IPsec (I proved it three different ways) · the branch router now only lets in replies to conversations started from inside (testing the "block everything else" part is still on my re-test list).
-> - **Then:** I reviewed my own work and found 11 gaps - including a VPN setting that real Cisco gear would reject, and logs stamped with the year 1993 - and wrote the fixes for each one.
-> - **Short on time?** Jump to [section 10](#10-let-your-work-speak-before-you-do).
+> - **Short on time?** Jump to the [summary](#9-summary).
 
 | Item | Detail |
 |---|---|
@@ -33,10 +32,9 @@
 - [5. Phase 3 - Build and harden](#5-phase-3---build-and-harden)
 - [6. Phase 4 - Attack and verify](#6-phase-4---attack-and-verify)
 - [7. Troubleshooting log](#7-troubleshooting-log)
-- [8. Phase 5 - Review and improve](#8-phase-5---review-and-improve)
-- [9. Security lens](#9-security-lens)
-- [10. Let Your Work Speak Before You Do](#10-let-your-work-speak-before-you-do)
-- [11. Skills demonstrated](#11-skills-demonstrated)
+- [8. Security lens](#8-security-lens)
+- [9. Summary](#9-summary)
+- [10. Skills demonstrated](#10-skills-demonstrated)
 - [Appendix - Final configurations](#appendix---final-configurations)
 - [References](#references)
 
@@ -128,7 +126,7 @@ There is a VPN tunnel between R1 and R3. The tunnel's traffic still physically t
 > [!TIP]
 > **What do /24, /29 and /30 mean?**
 >
-> The number after the slash says how much of the address is the *network* part. Think of it like a street name (the network) and house numbers (the hosts): the bigger the slash number, the fewer houses on the street. A /30 has just 2 usable addresses, which is perfect for a link between two routers. A /29 has 6, and a /24 has 254. In networking, the slashing of IP addeesses is called CIDR notation. 
+> The number after the slash says how much of the address is the *network* part. Think of it like a street name (the network) and house numbers (the hosts): the bigger the slash number, the fewer houses on the street. A /30 has just 2 usable addresses, which is perfect for a link between two routers. A /29 has 6, and a /24 has 254. In networking, the slashing of IP addresses is called CIDR notation. 
 
 > [!NOTE]
 > **Lab simplifications (things I simplified on purpose)**
@@ -146,11 +144,10 @@ flowchart LR
     A["1 Assess<br/>as-found review"] --> B["2 Design<br/>controls + trade-offs"]
     B --> C["3 Build<br/>configure + verify"]
     C --> D["4 Attack<br/>simulate + collect evidence"]
-    D --> E["5 Review<br/>gaps + improvements"]
-    E -.->|"re-test"| D
+    D --> E["5 Review<br/>in Part 2"]
 ```
 
-Let's treat this like a small real-world job: look at what's already there, plan the fixes (and what each one costs), build and check each one, attack the finished network, then review it as if someone else had built it.
+Let's this like a small real-world job: look at what's already there, plan the fixes (and what each one costs), build and check each one, then attack the finished network. Reviewing my own work for mistakes is the last step, and it has its own note: [Part 2](CCNA_Capstone_Redgum_Part2_Review_and_Improvements.md).
 
 To keep my testing and investigating focused, I used the **Alexiou Principle**. It's four questions that stop me from poking around randomly:
 
@@ -367,11 +364,6 @@ ip default-gateway 192.168.30.1
 
 ![Trunk ](https://github.com/Kazu010101/CCNA_Capstone_Redgum_Perimeter_Security/blob/main/CCNA%20Capstone%20SS/CCNA%20Capstone%20SS8.png)
 
-> [! WORK CORRECTION]
-> **I Spotted this in review**
->
-> The same output shows I never actually created VLAN 99, and the trunk still allows every VLAN from 1 to 1005. I fixed both in [Pack A](#81-pack-a---lock-down-the-access-layer).
-
 > [!NOTE]
 > **Why this matters for security**
 >
@@ -584,8 +576,8 @@ Do you want to accept these changes? [confirm] <Enter>
 
 ![show ip ips all](https://github.com/Kazu010101/CCNA_Capstone_Redgum_Perimeter_Security/blob/main/CCNA%20Capstone%20SS/CCNA%20Capstone%2017.png)
 
-- A working IPS on R3 as signified by the blocking of ping coming from R2, and generation of IPS-blocking logs on R3.
-- 
+- Also below, a working IPS on R3 as signified by the blocking of ping coming from R2, and generation of IPS-blocking logs on R3.
+  
 ![R2 ping block](https://github.com/Kazu010101/CCNA_Capstone_Redgum_Perimeter_Security/blob/main/CCNA%20Capstone%20SS/CCNA%20Capstone%20SS18.png)
 
 > [!NOTE]
@@ -685,12 +677,7 @@ interface Serial0/0/1
  crypto map CMAP
 ```
 
-> [!WARNING]
-> **Spotted in review - R3 is not a mirror of R1**
->
-> R3's crypto map is missing `set pfs group5`. On real Cisco IOS, a router that has PFS turned on insists on it for incoming requests - so when R3 starts the tunnel without PFS, Phase 2 fails. Packet Tracer let it through anyway. I fixed it in [Pack C](#83-pack-c---fix-the-vpn-drift).
-
-**Evidence from my build:** PC-C's ping to 192.168.20.1 lost the first packet, then got 3 replies at TTL=254. Here's `show crypto ipsec sa` on R1 (excerpt):
+**Evidence from my build:** PC-C's ping to 192.168.20.1 lost the first packet, then got 3 replies at TTL=254. Here's `show crypto ipsec sa` on R1:
 
 ![show cypto ipsac sa](https://github.com/Kazu010101/CCNA_Capstone_Redgum_Perimeter_Security/blob/main/CCNA%20Capstone%20SS/CCNA%20Capstone%20SS26.png)
 
@@ -746,7 +733,7 @@ interface Vlan2
  ip address 209.165.200.234 255.255.255.248
 !
 hostname CCNAS-ASA
-domain-name redgum.internal
+domain-name koko.com
 enable password ciscoenapa55
 !
 ! Management: local AAA, SSH from the IT Officer's workstation only
@@ -774,15 +761,22 @@ policy-map global-policy
   inspect icmp
 service-policy global-policy global
 ```
-
-> [!NOTE]
-> **Gap in my original write-up**
+> [!TIP]
+> **What is an RSA key pair?**
 >
-> My original notes skipped the step that creates the ASA's RSA keys. SSH can't work without a key pair, so I've included it here (check it with `show crypto key mypubkey rsa`).
+> SSH needs a pair of keys to set up its encryption: a public key the ASA hands out, and a private key it keeps to itself. It's like giving out open padlocks that anyone can snap shut on a box, while you keep the only key that opens them.
 
 **Evidence from my build:** after the OSPF fix in section 7, PC-C opened an SSH session to the ASA at 209.165.200.234 - the only source the ASA accepts for SSH.
 
-**Also worth checking:** `show route`, `show xlate` (after PC-A pings out, this shows the PAT translations) and `show dhcpd binding`.
+![ASA CLI: show crypto key mypubkey rsa, show route and show xlate](asa_show_crypto_key_and_route.png)
+
+What this screenshot shows:
+
+- **Enable:** typing `enable` asks for a password, so privileged mode on the ASA is protected.
+- **RSA key:** `show crypto key mypubkey rsa` lists a 1024-bit key pair called `<Default-RSA-Key>`, generated at `0:0:9 UTC March 1 1993` - nine seconds after the simulated boot. I never ran `crypto key generate rsa` on the ASA. The "Default" name and the boot-time timestamp suggest Packet Tracer's ASA made this key pair by itself, which explains why SSH from PC-C worked without a key step in my config.
+- **Routing:** `show route` shows the default route `S* 0.0.0.0/0 via 209.165.200.233` (towards R1), plus the INSIDE network 192.168.10.0/24 on Vlan1 and the OUTSIDE network 209.165.200.232/29 on Vlan2 - matching the config above. The table also lists 209.165.200.0/29 on OUTSIDE, which isn't in my config. I haven't worked out where it comes from yet.
+- **PAT:** `show xlate` says `0 in use`. Nothing was crossing the ASA when I took this, so it doesn't show PAT in action.
+- **DHCP:** my Packet Tracer version answered `show dhcpd binding` with `% Incomplete command`, so the DHCP pool isn't shown here.
 
 > [!NOTE]
 > **Why this matters for security**
@@ -852,7 +846,6 @@ sequenceDiagram
 >
 > - **Why PC-C?** It's the worst case. PC-C is the admin's PC, and after Phase 5 it's the only PC allowed to reach the login prompt at all. Security people call this "assume breach": plan as if an attacker is already inside - for example, after a phishing email lands on that exact PC.
 > - **The attacker guessed the username `admin`.** A default-looking username gives away half of the login. A less obvious admin username makes guessing harder.
-> - **Two gaps in the evidence:** the timestamps say 1993 (the router's clock was never set), and only *failed* logins are logged - if the fourth guess had worked, R1 would have said nothing. I fixed both in [Pack B](#82-pack-b---finish-the-management-plane-baseline) and [Pack D](#84-pack-d---make-the-logs-forensically-useful).
 
 ### 6.2 Test 2 - ICMP flood against the branch edge
 
@@ -898,16 +891,9 @@ sequenceDiagram
 >
 > This was my favourite discovery in the whole project. R1 sends its reply with TTL 255. **Before the VPN**, R2 and R3 each take 1 off, so PC-C sees 253. **After the VPN**, R1 puts the reply inside a new ESP packet - a new envelope with new addresses on it - and R2 only changes the TTL on the outside envelope. R3 opens the envelope and forwards the original packet (its TTL is still 255), taking 1 off, so PC-C sees 254. R2 has become invisible to the packet inside, which is exactly what tunnel mode is supposed to do.
 
-> [!NOTE]
-> **Packet Tracer quirks**
->
-> - `#pkts digest` and `#pkts verify` stay at 0, and the SA shows `replay detection support: N`, even with `esp-sha-hmac` set. On real IOS those counters go up as the integrity checks happen, so don't read 0 as "no integrity" in Packet Tracer.
-> - **How to see it with the course tool:** in Simulation mode, follow the packet across the R1-R2 link and compare its layers with the same ping before the VPN.
-> - **Side note:** Wireshark on an emulated link (GNS3 or Cisco CML) shows ESP packets with SPIs and sequence numbers, and a payload you can't read.
-
 ### 6.4 Test 4 - Does the ZPF block unsolicited inbound traffic
 
-I didn't run this one in the original build. The session table proves the firewall tracks conversations started from inside; it doesn't prove that conversations started from outside get dropped. A control you haven't tested is a control you're only *hoping* works. It's item 8 on the [re-test checklist](#85-re-test-checklist).
+I didn't run this one in the original build. The session table proves the firewall tracks conversations started from inside; it doesn't prove that conversations started from outside get dropped.
 
 ---
 
@@ -941,330 +927,11 @@ G0/0 stays passive. SSH from PC-C to the ASA worked on the next try.
 
 ---
 
-## 8. Phase 5 - Review and improve
-
-Once everything worked, I went back through every running-config, log and screenshot as if someone else had built it. A control that only exists in the plan isn't really a control.
-
-I've written every fix below, but I won't call any of them done until they pass the [re-test checklist](#85-re-test-checklist).
-
-| ID | Gap found in review | Evidence | Risk | Fix |
-|---|---|---|---|---|
-| G-01 | Port security was planned (F-05) but never configured | No port-security lines on S1-S3 | Rogue device on the staff LAN | Pack A |
-| G-02 | Native VLAN 99 never created; trunk allows VLANs 1-1005 | `show interfaces trunk` | Future VLANs cross the trunk automatically | Pack A |
-| G-03 | Switches never hardened (the plan said routers *and* switches) | Switch configs hold only hostname, trunk and SVI | Unauthenticated access to switches | Pack A |
-| G-04 | `no service password-encryption` on every device | Running-configs | Any line password readable in configs and backups | Pack B |
-| G-05 | VTY 5-15 left at defaults; any source can reach the login prompt | R1: `line vty 5 15` empty, no `access-class` | More open lines and a bigger attack surface | Pack B |
-| G-06 | Only failed logins are logged | `login on-failure log` only | A successful brute force would be invisible | Pack B |
-| G-07 | CDP on ISP-facing links, no warning banner, 1024-bit RSA keys | Running-configs | Reconnaissance, weaker legal footing, below current key-size minimum | Pack B |
-| G-08 | VPN peers not mirrored: R3 lacks `set pfs group5` | R1 vs R3 crypto maps | Real IOS rejects Phase 2 when R3 initiates | Pack C |
-| G-09 | Clock at 1993, no timestamps, logs only in router RAM | Log lines; `no service timestamps` | Useless timeline; evidence lost on reload or wiped by an intruder | Pack D |
-| G-10 | No off-box configuration baseline | Only startup-config exists | Nothing to diff against after an incident | Pack D |
-| G-11 | ZPF deny path never tested | Test log | Untested control | 8.5 item 8 |
-
-### 8.1 Pack A - Lock down the access layer
-
-**Fixes:** G-01, G-02, G-03.
-
-**Decision:** port security on every user port (one "sticky" MAC address, `restrict` mode), BPDU guard to stop rogue switches, every unused port shut down and moved into a "black-hole" VLAN (an unused VLAN that goes nowhere - like moving empty rooms to a floor the lift doesn't stop at), VLAN 99 actually created, the trunk limited to only the VLANs it needs, and the same login protection the routers have.
-
-> [!TIP]
-> **What are port security, sticky MACs and BPDU guard?**
->
-> Every network card has a MAC address, a bit like a serial number. Port security lets a switch port accept only a set number of MAC addresses. "Sticky" means the port learns the first device it sees and remembers it - like a lock that learns the first key used in it and refuses every other key. BPDU guard shuts a port down if someone plugs a switch into it, because only switches send BPDUs (spanning tree messages).
-
-> [!NOTE]
-> **Port numbers are assumed**
->
-> My original build notes only recorded the S1-S2 trunk on Fa0/1, so I've assumed the other ports below. Change them to match your own cabling.
-
-| Switch | Port | Connects to | Mode |
-|---|---|---|---|
-| S1 | Fa0/1 | S2 Fa0/1 | Trunk, native VLAN 99 |
-| S1 | Fa0/2 | PC-A | Access + port security |
-| S2 | Fa0/1 | S1 Fa0/1 | Trunk, native VLAN 99 |
-| S2 | Fa0/2 | PC-B | Access + port security |
-| S2 | Fa0/24 | ASA E0/1 | Access (static) |
-| S3 | Fa0/1 | R3 G0/1 | Access (static) |
-| S3 | Fa0/2 | PC-C | Access + port security |
-
-```cisco
-! ===== S1 (S2: PC-B on Fa0/2, ASA uplink on Fa0/24, unused Fa0/3 - 23) =====
-vlan 99
- name NATIVE-UNUSED
-vlan 999
- name BLACKHOLE
-!
-interface FastEthernet0/1
- switchport trunk allowed vlan 1,99
-!
-! User port: one known device, rogue frames dropped and logged
-interface FastEthernet0/2
- switchport mode access
- switchport port-security
- switchport port-security maximum 1
- switchport port-security mac-address sticky
- switchport port-security violation restrict
- spanning-tree portfast
- spanning-tree bpduguard enable
-!
-! Everything not in use: parked and shut
-interface range FastEthernet0/3 - 24 , GigabitEthernet0/1 - 2
- switchport mode access
- switchport access vlan 999
- shutdown
-```
-
-```cisco
-! ===== Management baseline - S1 shown =====
-! S2: same. S3: same, but MGMT-ONLY permits host 192.168.30.3 (PC-C).
-! HQ switches sit behind the ASA, so they are managed from PC-A on the inside.
-ip domain-name redgum.internal
-service password-encryption
-enable secret ciscoenapa55
-username admin privilege 15 secret ciscoenapa55
-crypto key generate rsa general-keys modulus 2048
-ip ssh version 2
-!
-ip access-list standard MGMT-ONLY
- permit host 192.168.10.2
- deny any log
-!
-line console 0
- login local
- exec-timeout 15 0
-line vty 0 15
- access-class MGMT-ONLY in
- login local
- exec-timeout 5 0
- transport input ssh
-```
-
-> [!NOTE]
-> **Why** `restrict` **and not** `shutdown`
->
-> `shutdown` switches the port off completely (err-disabled). With the only IT Officer an hour away in Geelong, one person plugging in the wrong laptop could leave a staff PC offline for a day. `restrict` drops the stranger's traffic, keeps the real PC working, and counts and logs the violation so the SOC can follow up.
-
-**Verify:** `show port-security`, `show port-security interface FastEthernet0/2`, `show vlan brief` (unused ports should be listed in VLAN 999) and `show interfaces trunk` (allowed VLANs should be 1,99).
-
-### 8.2 Pack B - Finish the management-plane baseline
-
-**Fixes:** G-04, G-05, G-06, G-07.
-
-> [!TIP]
-> **What is CDP?**
->
-> CDP (Cisco Discovery Protocol) is your device introducing itself to its neighbours: its name, model, software version and IP address. That's useful inside the office, but not something to tell strangers - like announcing your alarm system's brand to the whole street.
-
-```cisco
-! ===== R1 (R3: same, but no cdp enable goes on Serial0/0/1) =====
-service password-encryption
-!
-banner motd #
-Authorised access only. Activity on this device is logged and monitored.
-Disconnect now if you are not an authorised Redgum administrator.
-#
-!
-! Management ACL: only the IT Officer's workstation reaches the login prompt
-ip access-list standard MGMT-ONLY
- permit host 192.168.30.3
- deny any log
-!
-! All 16 VTY lines, not just the first five
-line vty 0 15
- access-class MGMT-ONLY in
- transport input ssh
- exec-timeout 5 0
-!
-! Record successes too - otherwise a winning guess leaves no trace
-login on-success log
-!
-! Stop advertising model, IOS version and addresses to the ISP
-interface Serial0/0/0
- no cdp enable
-!
-! Stronger host keys (prompts to replace the existing pair - answer yes)
-crypto key generate rsa general-keys modulus 2048
-```
-
-> [!NOTE]
-> **Why each line is there**
->
-> - **Password encryption:** `service password-encryption` only scrambles passwords (Type 7 can be reversed), but it stops someone reading them over your shoulder or in a backup file. The real protection is still `secret`.
-> - **The banner** never says "welcome". It states the rules and says activity is monitored. That discourages misuse, and it gives the firm legal footing to act on it.
-> - **Deny and log:** `deny any log` records every login attempt from a PC that isn't allowed - *before* a password prompt even appears.
-> - **Why a branch PC?** HQ staff reach R1 through the ASA's PAT, so every HQ PC shows up as the same address, 209.165.200.234. An ACL on R1 can't tell the IT Officer from the receptionist. That's one more reason management happens from PC-C for now, and from a dedicated management network later.
-
-> [!NOTE]
-> **Trade-off I kept - quiet mode blocks everyone**
->
-> During the 300-second block, `sl_def_acl` refuses everyone - including the real admin. So an attacker could trigger a lockout on purpose just to lock us out. Cisco's fix is `login quiet-mode access-class`, which lets one management PC keep logging in. But the PC I'd exempt is PC-C - the one an attacker is most likely to target - so exempting it would gut the protection. I kept the default and treat the console cable as the emergency way in (often called "break-glass" access).
-
-**Verify:** `show running-config` (no plain-text line passwords), SSH from R2 or PC-A should be refused before the password prompt and log `%SEC-6-IPACCESSLOGS`, and `show cdp neighbors` on R2 should no longer list R1 or R3.
-
-### 8.3 Pack C - Fix the VPN drift
-
-**Fix:** G-08.
-
-```cisco
-! ===== R3 =====
-crypto map CMAP 10 ipsec-isakmp
- set pfs group5
-```
-
-Then clear the old tunnel agreements so they get rebuilt with the new setting: `clear crypto sa` and `clear crypto isakmp` (exec mode). Then ping 192.168.20.1 from PC-C again.
-
-**Verify:** `show crypto map` on both routers should show `PFS (Y/N): Y` and `DH group: group5`. If the tunnel comes up when PC-C pings first, both ends now agree.
-
-> [!TIP]
-> **Lesson - config drift is a change-management problem**
->
-> *Config drift* is when two things that should match slowly stop matching. The two ends of a tunnel are really one configuration split across two routers, so after every change, compare them side by side. Packet Tracer forgave this mismatch; real equipment wouldn't have, and the failure would only have shown up when the branch started the tunnel - the classic "the VPN only comes up from one side" support ticket.
-
-### 8.4 Pack D - Make the logs forensically useful
-
-**Fixes:** G-09, G-10.
-
-**Decision:** add one cheap server, **SOC-SRV** (a Packet Tracer Server-PT), on R1's unused G0/1 port as a small HQ management network. It provides:
-
-- **Authenticated NTP**, so every device agrees on the time.
-- **Syslog**, so logs survive reboots and an intruder's `clear logging`.
-- **TFTP**, for dated configuration backups.
-
-> [!TIP]
-> **What are NTP, syslog and TFTP?**
->
-> **NTP** keeps every device's clock in sync - like everyone setting their watch from the same clock, so a timeline of events actually makes sense. **Syslog** sends a copy of each device's log messages to a central server - like keeping a copy of a diary somewhere safe, so an intruder can't tear pages out. **TFTP** is a very simple way to copy files; here it saves each config to the server as a "before" photo.
-
-I keep every device on UTC (world standard time). That way there are no daylight-saving jumps or repeated hours in a timeline, and the logs line up with ISP and cloud logs, which usually use UTC too.
-
-```mermaid
-flowchart LR
-    subgraph BR["Branch"]
-        S3["S3"] -->|"syslog + NTP"| R3["R3"]
-    end
-    R2["R2 - ISP"]
-    subgraph HQ["HQ"]
-        S12["S1 and S2"] -->|"syslog + NTP"| ASA{{"ASA - PAT to .234"}}
-        ASA --> R1["R1"]
-        R1 -->|"G0/1, direct"| SOC[("SOC-SRV 192.168.40.10<br/>Syslog, NTP, TFTP")]
-    end
-    R3 ==>|"syslog inside IPsec"| R2
-    R3 -.->|"NTP, authenticated"| R2
-    R2 ==> R1
-    R2 -.-> R1
-```
-
-**SOC-SRV settings (Packet Tracer):** IP 192.168.40.10/24, gateway 192.168.40.1. Services: SYSLOG on; NTP on with authentication (key 1, password `NTPpa55`); TFTP on.
-
-```cisco
-! ===== R1 =====
-interface GigabitEthernet0/1
- ip address 192.168.40.1 255.255.255.0
- no shutdown
-router ospf 1
- network 192.168.40.0 0.0.0.255 area 0
- passive-interface GigabitEthernet0/1
-!
-! Time: authenticated NTP from SOC-SRV, millisecond timestamps
-ntp authentication-key 1 md5 NTPpa55
-ntp authenticate
-ntp trusted-key 1
-ntp server 192.168.40.10 key 1
-service timestamps log datetime msec
-service timestamps debug datetime msec
-!
-! Logs: keep a local copy, ship levels 0-6 off the box
-logging buffered 16384
-logging trap informational
-logging host 192.168.40.10
-!
-! Branch traffic to the SOC segment rides the tunnel (mirrored on R3)
-access-list 101 permit ip 192.168.40.0 0.0.0.255 192.168.30.0 0.0.0.255
-```
-
-```cisco
-! ===== R3 =====
-ntp authentication-key 1 md5 NTPpa55
-ntp authenticate
-ntp trusted-key 1
-ntp server 192.168.40.10 key 1
-service timestamps log datetime msec
-service timestamps debug datetime msec
-logging buffered 16384
-logging trap informational
-! Source logs from the LAN interface so they match ACL 101 and get encrypted
-logging source-interface GigabitEthernet0/1
-logging host 192.168.40.10
-access-list 101 permit ip 192.168.30.0 0.0.0.255 192.168.40.0 0.0.0.255
-```
-
-```cisco
-! ===== S1, S2 and S3 =====
-ntp authentication-key 1 md5 NTPpa55
-ntp authenticate
-ntp trusted-key 1
-ntp server 192.168.40.10 key 1
-service timestamps log datetime msec
-logging host 192.168.40.10
-```
-
-> [!NOTE]
-> **Why syslog is encrypted but NTP isn't**
->
-> Logs contain usernames, IP addresses and security events - all useful to an attacker planning their next move - so the branch's logs travel inside the tunnel. The time isn't secret, but it mustn't be faked, so NTP uses authentication instead (a shared key proves the time really came from SOC-SRV). If your Packet Tracer version rejects `logging source-interface`, the logs still arrive, just outside the tunnel; on real IOS this line is what keeps them inside it.
-
-**Configuration baseline** (exec mode, after every approved change):
-
-```text
-R1# copy running-config tftp:
-Address or name of remote host []? 192.168.40.10
-Destination filename [R1-confg]? R1-2026-11-01-baseline.cfg
-```
-
-TFTP is unencrypted and has no login - fine for a lab, but real backups should use SCP or SFTP. On the server, hash each backup (for example with `sha256sum`) and keep it read-only. That gives you a known-good config to compare against after an incident, and the hash proves nobody changed it. Think of it as a "before" photo with a tamper seal on it.
-
-**Verify:** `show ntp status` (synchronised, reference 192.168.40.10), `show clock` (today's date, not 1993), `show logging` (logging to 192.168.40.10), the SYSLOG tab on SOC-SRV filling up with messages from all five IOS devices, and R3's `#pkts encaps` going up when R3 logs something - proof the logs rode the tunnel.
-
-### 8.5 Re-test checklist
-
-Here's how I'll check that each fix actually works:
-
-| # | Re-test | Expected result |
-|---|---|---|
-| 1 | Connect a second PC to S1 Fa0/2 (or change PC-A's MAC) | Violation counter rises, `%PORT_SECURITY-2-PSECURE_VIOLATION` logged, PC-A keeps working |
-| 2 | Connect a device to an unused port | No link - port shut and in VLAN 999 |
-| 3 | SSH to R1 from PC-A or R2 | Refused before the password prompt; `%SEC-6-IPACCESSLOGS ... denied` logged |
-| 4 | Repeat T1 from PC-C, then log in correctly after the block | 3 x `LOGIN_FAILED`, `QUIET_MODE_ON`, then `LOGIN_SUCCESS` - all with real timestamps |
-| 5 | `show crypto map` on R1 and R3 | `PFS (Y/N): Y`, `DH group: group5` on both; the tunnel forms when PC-C pings first |
-| 6 | `show ntp status` on every IOS device | Synchronised to 192.168.40.10 |
-| 7 | Generate a log event on R3, then `show crypto ipsec sa` | Message appears on SOC-SRV and R3's encaps counter rises |
-| 8 | From R2: `ssh -l admin 192.168.30.11` (S3) - this is T4 | Timeout (filtered by the ZPF). A "connection refused" would mean the packet reached S3 |
-| 9 | `copy running-config tftp:` from R1 | Dated baseline file on SOC-SRV |
-
-### 8.6 Residual risks and roadmap
-
-Residual risk is the risk that's left over after your fixes. These are the ones I know about but didn't fix in this round, mostly because each one is a bigger project:
-
-| Residual risk | Why it is not fixed here | Next step |
-|---|---|---|
-| Staff, switch management and trunk control traffic all share VLAN 1 | Needs ASA VLAN changes and re-addressing - a project of its own | Separate data and management VLANs |
-| HQ servers (Lo1) hang off R1, outside the ASA | Lab design | Move servers behind the firewall (DMZ or inside zone) |
-| Local accounts on every device, no MFA | No AAA server in round one | Central AAA (TACACS+ or RADIUS) with MFA, role-based privilege levels and command accounting |
-| OSPF unauthenticated; private routes advertised to the ISP | Lab simplification | OSPF authentication inside Redgum; default route plus VPN only towards the ISP |
-| SOC segment reachable from the ISP side through OSPF | Lab simplification | Don't advertise it; filter G0/1 to syslog, NTP and TFTP from Redgum devices |
-| No DHCP snooping or Dynamic ARP Inspection | Beyond round-one scope | Trust only the ASA-facing port for DHCP; add DAI |
-| One IPS signature, fail-open | Lab spec | Expand and tune signatures; make a formal fail-open or fail-closed decision |
-| The IPS is not a DoS defence | Bandwidth runs out upstream | ISP DDoS protection and rate limiting |
-| Legacy crypto and platforms (DH 5, SHA-1, ASA 5505, classic IOS IPS) | Lab spec | IKEv2, DH 14 or 19+, SHA-256+, current Cisco Secure Firewall and Snort-based IPS |
-| ASA logs not centralised | Not configured in the lab | Send ASA syslog to SOC-SRV |
-
----
-
-## 9. Security lens
+## 8. Security lens
 
 This section links the project to the cybersecurity side of what I'm studying: Security+, SOC work and digital forensics.
 
-### 9.1 Security+ mapping
+### 8.1 Security+ mapping
 
 Security+ (SY0-701) splits its content into five domains. Here's where each one shows up in this project:
 
@@ -1286,7 +953,7 @@ Security+ also sorts controls by what they do. A compensating control (the last 
 | Corrective | Configuration baselines to restore a known-good state |
 | Compensating | Login block and management ACL standing in for MFA until a central AAA server exists |
 
-### 9.2 SOC - detection use cases
+### 8.2 SOC - detection use cases
 
 > [!TIP]
 > **What are a SOC and a SIEM?**
@@ -1318,7 +985,7 @@ Nov  1 14:02:09.402: %SEC_LOGIN-5-LOGIN_FAILED: Login failed [user: admin] [Sour
 Nov  1 14:02:40.977: %SEC_LOGIN-5-LOGIN_SUCCESS: Login Success [user: admin] [Source: 192.168.30.3] [localport: 22] at 14:02:40 UTC Sun Nov 1 2026
 ```
 
-### 9.3 DFIR - evidence on network devices
+### 8.3 DFIR - evidence on network devices
 
 > [!TIP]
 > **What is DFIR?**
@@ -1333,24 +1000,14 @@ Nov  1 14:02:40.977: %SEC_LOGIN-5-LOGIN_SUCCESS: Login Success [user: admin] [So
 | Log buffer | RAM - lost on reload | `show logging` |
 | Running configuration | RAM | `show running-config` |
 | Startup configuration and IOS image | NVRAM and flash | `show startup-config`, `dir flash:` |
-| Off-box copies | SOC-SRV syslog and TFTP baselines | Export, hash, record chain of custody |
 
-**What changed for an investigator after Phase 5:**
-
-| Investigator's question | As built | After Phase 5 |
-|---|---|---|
-| When exactly did it happen? | Clock says 1993 | NTP-synced, millisecond timestamps in UTC |
-| Did the attacker get in? | Unknown - only failures logged | `LOGIN_SUCCESS` recorded |
-| Do the logs survive a reboot or a cleanup? | No - RAM only | Copies on SOC-SRV |
-| Who tried to reach the management plane? | Not recorded | ACL deny log |
-| What did the config look like before? | Only startup-config | Dated, hashed TFTP baselines |
 
 > [!TIP]
 > **Corroboration beats a single artefact**
 >
 > Test 3 didn't rely on one counter. A ping result on PC-C, the SA counters on two routers, matching SPIs and a TTL change all had to agree. Forensics works the same way: one artefact is a lead, but several independent artefacts that agree are evidence - like a detective wanting more than one witness.
 
-### 9.4 MITRE ATT&CK coverage
+### 8.4 MITRE ATT&CK coverage
 
 Here's how the attacks I simulated (and a few related ones) map to ATT&CK, and what in this build prevents or detects them:
 
@@ -1362,10 +1019,8 @@ Here's how the attacks I simulated (and a few related ones) map to ATT&CK, and w
 | [T1557 Adversary-in-the-Middle](https://attack.mitre.org/techniques/T1557/) | Inter-site traffic | IPsec peer authentication and HMAC integrity | IPsec errors and counters |
 | [T1595.001 Scanning IP Blocks](https://attack.mitre.org/techniques/T1595/001/) | Branch WAN edge | IPS signature 2004, ZPF default deny | IPS alerts |
 | [T1498.001 Direct Network Flood](https://attack.mitre.org/techniques/T1498/001/) | Branch WAN edge | Partial (IPS); ISP-level protection on the roadmap | IPS alert volume |
-| [T1200 Hardware Additions](https://attack.mitre.org/techniques/T1200/) | Staff LAN ports | Port security, unused ports shut, BPDU guard | Port-security violations |
-| [T1070 Indicator Removal](https://attack.mitre.org/techniques/T1070/) | An intruder running `clear logging` | Off-box syslog | Log-source silence alert |
 
-### 9.5 Beyond the course
+### 8.5 Beyond the course
 
 Packet Tracer was the course tool, so it stays my main tool here. If I rebuilt this outside the course, these tools would add the most:
 
@@ -1380,63 +1035,19 @@ Packet Tracer was the course tool, so it stays my main tool here. If I rebuilt t
 
 ---
 
-## 10. Let Your Work Speak Before You Do
+## 9. Summary
 
-### What did you build it for?
-
-I wanted to secure a small two-office network from end to end using CCNA-level skills - and, just as importantly, to prove each protection works by attacking it, instead of just assuming it does. The story: an accounting firm's insurer asked three questions (Is admin access encrypted? Is traffic between the offices encrypted? Can you detect attacks and keep logs?), and the network couldn't answer yes to any of them.
-
-### What were you trying to detect?
-
-- People guessing passwords on network devices.
-- Ping scanning and ping floods at the branch's internet edge.
-- Whether traffic between the offices was really encrypted, or leaking in readable form.
-- After my review: unauthorised attempts to reach the device logins, unknown devices plugged into the LAN, and a successful login that comes straight after failed ones.
-
-### What happened when you generated the activity?
-
-- **SSH brute force from PC-C:** after 3 wrong passwords in 13 seconds, R1 refused every login for exactly 300 seconds.
-- **20 pings from R2:** 0 % got through; the IPS dropped every single one.
-- **Ping from PC-C to the HQ server:** the first packet was lost while the routers built the tunnel (IKE), then 3 encrypted replies came back.
-
-### What did the log show?
-
-- **R1:** three `%SEC_LOGIN-5-LOGIN_FAILED` events (user `admin`, from 192.168.30.3, port 22), then `%SEC_LOGIN-1-QUIET_MODE_ON` naming `sl_def_acl`, then `QUIET_MODE_OFF` exactly 300 seconds later.
-- **R3:** one `%IPS-4-SIGNATURE Sig:2004 ... RiskRating:25` per packet from 23.23.23.2.
-- **VPN:** 3 packets encrypted and decrypted on both routers, `#send errors 1` on R3 (the first packet that got dropped), matching SPIs, and the reply TTL going from 253 to 254.
-
-### What challenges did you encounter?
-
-- **PC-C couldn't SSH to the ASA.** I assumed the firewall was blocking me, but the real problem was that R1 wasn't advertising the ASA's subnet in OSPF. Checking the layers from the bottom up found it. Lesson learned: don't blame the firewall first.
-- **Packet Tracer limits:** IOS has no `ping -t` (I used an extended ping with a repeat count instead); Packet Tracer accepted a PFS mismatch that real IOS would reject; and the digest and verify counters stay at 0.
-- **Logs stamped 1993** - they technically worked, but they were useless for building a timeline.
-- **Signature 2004 blocks every ping**, which also breaks ping-based monitoring - a real security-versus-usability trade-off.
-
-### How did you improve the detection?
-
-My review produced these upgrades (the configs are in section 8, and each one has a re-test step):
-
-- `login on-success log`, so I can finally answer "did they get in?"
-- A management ACL with `deny any log`, so login attempts from PCs that aren't allowed get recorded before a password prompt even appears.
-- Authenticated NTP and millisecond timestamps in UTC, so the timeline holds up.
-- Central syslog on SOC-SRV, with the branch's logs sent inside the VPN, so logs survive reboots and `clear logging`.
-- Port-security violations logged in `restrict` mode.
-- Dated, hashed config backups to compare against after an incident.
-
-### What measures would you recommend to an organisation facing the same problem?
-
-1. **Treat network devices like the keys to the kingdom:** SSH only, named accounts, lockouts, logins allowed only from approved PCs, and warning banners. Then move to central AAA with MFA - two of the Essential Eight strategies, "restrict administrative privileges" and "multi-factor authentication", apply to network admins too.
-2. **Encrypt every link between sites** with modern crypto (IKEv2, DH group 14 or 19+, SHA-256), and compare the configs on both ends after every change.
-3. **Block by default at every edge, remember conversations (stateful), and split the network up:** staff, servers and management in separate zones, with servers behind the firewall.
-4. **Make logs useful:** synced time, logs collected in one place, and alerts for brute force, success after failure, and devices that suddenly go quiet.
-5. **Test your controls with safe, planned attacks** after every change, and re-test after every fix.
-6. **Plan for big floods (DoS) with your ISP** - an IPS signature can't stop a flood.
-
-The biggest thing I learned: building the network is only half the job. Proving it works and finding where it doesn't is the other half.
+- **What I built it for:** to secure a small two-office network with CCNA-level skills, then attack it myself to prove each protection works.
+- **What I was trying to detect:** password guessing on network devices, ping sweeps and floods at the branch edge, and unencrypted traffic between the offices.
+- **What happened:** 3 wrong SSH passwords in 13 seconds locked R1 for 300 seconds, the IPS dropped 20 out of 20 pings, and branch-to-HQ traffic travelled through the IPsec tunnel.
+- **What the logs showed:** `SEC_LOGIN` failures then quiet mode on R1, `IPS-4-SIGNATURE Sig:2004` alerts on R3, and matching encrypt/decrypt counters and SPIs on both VPN routers.
+- **Biggest challenge:** SSH to the ASA failed because R1 wasn't advertising the ASA's subnet in OSPF - not because of the firewall.
+- **What I'd improve:** my review of this build, and the fixes, are in [Part 2](CCNA_Capstone_Redgum_Part2_Review_and_Improvements.md).
+- **What I'd recommend:** treat network devices as privileged assets, encrypt links between sites, block by default at every edge, and test every control by trying to break it.
 
 ---
 
-## 11. Skills demonstrated
+## 10. Skills demonstrated
 
 If you're building something similar, these are the skills this project gave me practice in:
 
@@ -1452,17 +1063,14 @@ If you're building something similar, these are the skills this project gave me 
 
 ## Appendix - Final configurations
 
-Here's each device's full configuration (as built, plus Phase 5), in case you want to rebuild the lab from scratch. The one-time steps where the device asks you questions (the licence and reload, and the IPS folder and signatures) are in sections 5.4 and 5.5. The boxes are folded - click one to open it.
+Here's each device's full configuration as I built it, in case you want to rebuild the lab from scratch. The one-time steps where the device asks you questions (the licence and reload, and the IPS folder and signatures) are in sections 5.4 and 5.5. Click a device name to open its config.
 
 <details>
 <summary>R1 - HQ edge router</summary>
 
 ```cisco
 hostname R1
-ip domain-name redgum.internal
-service password-encryption
-service timestamps log datetime msec
-service timestamps debug datetime msec
+ip domain-name koko.com
 security passwords min-length 10
 enable secret ciscoenapa55
 username admin privilege 15 secret ciscoenapa55
@@ -1470,26 +1078,12 @@ username admin privilege 15 secret ciscoenapa55
 aaa new-model
 aaa authentication login default local enable
 !
-! Prompts to replace an existing key pair - answer yes
-crypto key generate rsa general-keys modulus 2048
+crypto key generate rsa general-keys modulus 1024
 ip ssh version 2
 login block-for 300 attempts 3 within 30
 login on-failure log
-login on-success log
 !
-ntp authentication-key 1 md5 NTPpa55
-ntp authenticate
-ntp trusted-key 1
-ntp server 192.168.40.10 key 1
-logging buffered 16384
-logging trap informational
-logging host 192.168.40.10
-!
-ip access-list standard MGMT-ONLY
- permit host 192.168.30.3
- deny any log
 access-list 101 permit ip 192.168.20.0 0.0.0.255 192.168.30.0 0.0.0.255
-access-list 101 permit ip 192.168.40.0 0.0.0.255 192.168.30.0 0.0.0.255
 !
 crypto isakmp policy 10
  encryption aes 256
@@ -1508,12 +1102,8 @@ crypto map CMAP 10 ipsec-isakmp
 interface GigabitEthernet0/0
  ip address 209.165.200.233 255.255.255.248
  no shutdown
-interface GigabitEthernet0/1
- ip address 192.168.40.1 255.255.255.0
- no shutdown
 interface Serial0/0/0
  ip address 12.12.12.1 255.255.255.252
- no cdp enable
  crypto map CMAP
  no shutdown
 interface Loopback1
@@ -1521,20 +1111,13 @@ interface Loopback1
 !
 router ospf 1
  passive-interface GigabitEthernet0/0
- passive-interface GigabitEthernet0/1
  network 12.12.12.0 0.0.0.3 area 0
  network 192.168.20.0 0.0.0.255 area 0
- network 192.168.40.0 0.0.0.255 area 0
  network 209.165.200.232 0.0.0.7 area 0
 !
-banner motd #
-Authorised access only. Activity on this device is logged and monitored.
-Disconnect now if you are not an authorised Redgum administrator.
-#
 line console 0
  exec-timeout 15 0
-line vty 0 15
- access-class MGMT-ONLY in
+line vty 0 4
  exec-timeout 5 0
  transport input ssh
 ```
@@ -1556,6 +1139,7 @@ router ospf 1
  network 12.12.12.0 0.0.0.3 area 0
  network 23.23.23.0 0.0.0.3 area 0
 ```
+
 In the lab I also applied the 5.3 baseline to R2 for practice. In the scenario the ISP owns it.
 
 </details>
@@ -1565,10 +1149,7 @@ In the lab I also applied the 5.3 baseline to R2 for practice. In the scenario t
 
 ```cisco
 hostname R3
-ip domain-name redgum.internal
-service password-encryption
-service timestamps log datetime msec
-service timestamps debug datetime msec
+ip domain-name koko.com
 security passwords min-length 10
 enable secret ciscoenapa55
 username admin privilege 15 secret ciscoenapa55
@@ -1576,27 +1157,12 @@ username admin privilege 15 secret ciscoenapa55
 aaa new-model
 aaa authentication login default local enable
 !
-! Prompts to replace an existing key pair - answer yes
-crypto key generate rsa general-keys modulus 2048
+crypto key generate rsa general-keys modulus 1024
 ip ssh version 2
 login block-for 300 attempts 3 within 30
 login on-failure log
-login on-success log
 !
-ntp authentication-key 1 md5 NTPpa55
-ntp authenticate
-ntp trusted-key 1
-ntp server 192.168.40.10 key 1
-logging buffered 16384
-logging trap informational
-logging source-interface GigabitEthernet0/1
-logging host 192.168.40.10
-!
-ip access-list standard MGMT-ONLY
- permit host 192.168.30.3
- deny any log
 access-list 101 permit ip 192.168.30.0 0.0.0.255 192.168.20.0 0.0.0.255
-access-list 101 permit ip 192.168.30.0 0.0.0.255 192.168.40.0 0.0.0.255
 access-list 110 permit ip 192.168.30.0 0.0.0.255 any
 access-list 110 deny ip any any
 !
@@ -1624,7 +1190,6 @@ crypto isakmp key ciscovpnpa55 address 12.12.12.1
 crypto ipsec transform-set VPN-SET esp-aes 256 esp-sha-hmac
 crypto map CMAP 10 ipsec-isakmp
  set peer 12.12.12.1
- set pfs group5
  set transform-set VPN-SET
  match address 101
 !
@@ -1636,7 +1201,6 @@ interface Serial0/0/1
  ip address 23.23.23.1 255.255.255.252
  zone-member security OUT-ZONE
  ip ips IPS-RULE in
- no cdp enable
  crypto map CMAP
  no shutdown
 !
@@ -1645,14 +1209,9 @@ router ospf 1
  network 23.23.23.0 0.0.0.3 area 0
  network 192.168.30.0 0.0.0.255 area 0
 !
-banner motd #
-Authorised access only. Activity on this device is logged and monitored.
-Disconnect now if you are not an authorised Redgum administrator.
-#
 line console 0
  exec-timeout 15 0
-line vty 0 15
- access-class MGMT-ONLY in
+line vty 0 4
  exec-timeout 5 0
  transport input ssh
 ```
@@ -1664,63 +1223,14 @@ line vty 0 15
 
 ```cisco
 hostname S1
-ip domain-name redgum.internal
-service password-encryption
-service timestamps log datetime msec
-enable secret ciscoenapa55
-username admin privilege 15 secret ciscoenapa55
-crypto key generate rsa general-keys modulus 2048
-ip ssh version 2
-!
-ntp authentication-key 1 md5 NTPpa55
-ntp authenticate
-ntp trusted-key 1
-ntp server 192.168.40.10 key 1
-logging host 192.168.40.10
-!
-vlan 99
- name NATIVE-UNUSED
-vlan 999
- name BLACKHOLE
-!
-ip access-list standard MGMT-ONLY
- permit host 192.168.10.2
- deny any log
-!
 interface FastEthernet0/1
  switchport mode trunk
  switchport trunk native vlan 99
- switchport trunk allowed vlan 1,99
  switchport nonegotiate
-interface FastEthernet0/2
- switchport mode access
- switchport port-security
- switchport port-security maximum 1
- switchport port-security mac-address sticky
- switchport port-security violation restrict
- spanning-tree portfast
- spanning-tree bpduguard enable
-interface range FastEthernet0/3 - 24 , GigabitEthernet0/1 - 2
- switchport mode access
- switchport access vlan 999
- shutdown
 interface Vlan1
  ip address 192.168.10.11 255.255.255.0
  no shutdown
 ip default-gateway 192.168.10.1
-!
-banner motd #
-Authorised access only. Activity on this device is logged and monitored.
-Disconnect now if you are not an authorised Redgum administrator.
-#
-line console 0
- login local
- exec-timeout 15 0
-line vty 0 15
- access-class MGMT-ONLY in
- login local
- exec-timeout 5 0
- transport input ssh
 ```
 
 </details>
@@ -1730,65 +1240,14 @@ line vty 0 15
 
 ```cisco
 hostname S2
-ip domain-name redgum.internal
-service password-encryption
-service timestamps log datetime msec
-enable secret ciscoenapa55
-username admin privilege 15 secret ciscoenapa55
-crypto key generate rsa general-keys modulus 2048
-ip ssh version 2
-!
-ntp authentication-key 1 md5 NTPpa55
-ntp authenticate
-ntp trusted-key 1
-ntp server 192.168.40.10 key 1
-logging host 192.168.40.10
-!
-vlan 99
- name NATIVE-UNUSED
-vlan 999
- name BLACKHOLE
-!
-ip access-list standard MGMT-ONLY
- permit host 192.168.10.2
- deny any log
-!
 interface FastEthernet0/1
  switchport mode trunk
  switchport trunk native vlan 99
- switchport trunk allowed vlan 1,99
  switchport nonegotiate
-interface FastEthernet0/2
- switchport mode access
- switchport port-security
- switchport port-security maximum 1
- switchport port-security mac-address sticky
- switchport port-security violation restrict
- spanning-tree portfast
- spanning-tree bpduguard enable
-interface FastEthernet0/24
- switchport mode access
-interface range FastEthernet0/3 - 23 , GigabitEthernet0/1 - 2
- switchport mode access
- switchport access vlan 999
- shutdown
 interface Vlan1
  ip address 192.168.10.12 255.255.255.0
  no shutdown
 ip default-gateway 192.168.10.1
-!
-banner motd #
-Authorised access only. Activity on this device is logged and monitored.
-Disconnect now if you are not an authorised Redgum administrator.
-#
-line console 0
- login local
- exec-timeout 15 0
-line vty 0 15
- access-class MGMT-ONLY in
- login local
- exec-timeout 5 0
- transport input ssh
 ```
 
 </details>
@@ -1798,58 +1257,10 @@ line vty 0 15
 
 ```cisco
 hostname S3
-ip domain-name redgum.internal
-service password-encryption
-service timestamps log datetime msec
-enable secret ciscoenapa55
-username admin privilege 15 secret ciscoenapa55
-crypto key generate rsa general-keys modulus 2048
-ip ssh version 2
-!
-ntp authentication-key 1 md5 NTPpa55
-ntp authenticate
-ntp trusted-key 1
-ntp server 192.168.40.10 key 1
-logging host 192.168.40.10
-!
-vlan 999
- name BLACKHOLE
-!
-ip access-list standard MGMT-ONLY
- permit host 192.168.30.3
- deny any log
-!
-interface FastEthernet0/1
- switchport mode access
-interface FastEthernet0/2
- switchport mode access
- switchport port-security
- switchport port-security maximum 1
- switchport port-security mac-address sticky
- switchport port-security violation restrict
- spanning-tree portfast
- spanning-tree bpduguard enable
-interface range FastEthernet0/3 - 24 , GigabitEthernet0/1 - 2
- switchport mode access
- switchport access vlan 999
- shutdown
 interface Vlan1
  ip address 192.168.30.11 255.255.255.0
  no shutdown
 ip default-gateway 192.168.30.1
-!
-banner motd #
-Authorised access only. Activity on this device is logged and monitored.
-Disconnect now if you are not an authorised Redgum administrator.
-#
-line console 0
- login local
- exec-timeout 15 0
-line vty 0 15
- access-class MGMT-ONLY in
- login local
- exec-timeout 5 0
- transport input ssh
 ```
 
 </details>
@@ -1869,11 +1280,10 @@ interface Vlan2
  ip address 209.165.200.234 255.255.255.248
 !
 hostname CCNAS-ASA
-domain-name redgum.internal
+domain-name koko.com
 enable password ciscoenapa55
 username admin password adminpa55
 aaa authentication ssh console LOCAL
-crypto key generate rsa modulus 1024
 ssh 192.168.30.3 255.255.255.255 OUTSIDE
 ssh timeout 10
 !
@@ -1894,15 +1304,7 @@ policy-map global-policy
 service-policy global-policy global
 ```
 
-</details>
-
-<details>
-<summary>SOC-SRV - Server-PT settings</summary>
-
-- **IP:** 192.168.40.10 / 255.255.255.0, gateway 192.168.40.1, connected to R1 G0/1
-- **SYSLOG:** on
-- **NTP:** on, authentication enabled, key 1, password `NTPpa55`
-- **TFTP:** on
+No `crypto key generate rsa` here: Packet Tracer's ASA created its own key pair (see 5.7).
 
 </details>
 
