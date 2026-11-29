@@ -21,7 +21,7 @@
 > [!NOTE]
 > **How to read this note**
 >
-> I'm studying defensive cybersecurity and I had studied CCNA for my networking skills. I wrote this for other learners at the same stage. So, whenever a new idea comes up, look for a **"!Tip"** box. It explains the idea in beginner-friendly and plain English, usually with an analogical comparison, just like how I learn to understand concepts. If you already know it, just skip past it.
+> I'm studying defensive cybersecurity and I had studied networking using CCNA material. I wrote this for other learners at the same stage. So, whenever a new idea comes up, look for a **"!Tip"** box. It explains the idea in beginner-friendly and plain English, usually with an analogical comparison, just like how I learn to understand concepts. If you already know it, just skip past it.
 
 ## Contents
 
