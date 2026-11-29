@@ -1,12 +1,12 @@
 
-# Securing Redgum Pty Ltd: a Two-Site Network Perimeter - CCNA Capstone
+# Securing Koko Pty Ltd: a Two-Site Network Perimeter - CCNA Capstone
 
-*Redgum company is made up, but the lab is real. Every config, output and log line in this note comes from my own Cisco Packet Tracer build, unless I've marked it **Illustrative**. Since I did this capstone project on ongoing basis, I spotted some corrections required in the work after review. This is marked as **WORK_CORRECTION**. 
+*Koko company is made up, but the lab is real. Every config, output and log line in this note comes from my own Cisco Packet Tracer build, unless I've marked it **Illustrative**.
 
 > [!NOTE]
 > **At a glance**
 >
-> - **The company:** Redgum Accounting Group has a head office (HQ) in Melbourne CBD and a smaller branch in Geelong, about 30 staff. They store clients' tax file numbers (TFNs), so a leak would be a big deal.
+> - **The company:** Koko Accounting Group has a head office (HQ) in Melbourne CBD and a smaller branch in Geelong, about 30 staff. They store clients' tax file numbers (TFNs), so a leak would be a big deal.
 > - **The problem:** the network was built to *work*, but not to be *safe*. Anyone could get into the devices, traffic between the two offices wasn't encrypted, nothing filtered traffic at the branch, nothing watched for attacks, and there were no useful logs.
 > - **What I did:** I assessed the network and found 10 problems, planned a fix for each one, then built and secured 3 routers, 3 switches and an ASA 5505 firewall. Then I attacked my own build to check the fixes really worked.
 > - **What happened:** password guessing over SSH got locked out after 3 tries (for 300 seconds, and every attempt was logged) · a flood of pings was blocked by the IPS (20 out of 20 dropped, each one alerted) · traffic between the offices was encrypted with AES-256 IPsec (I proved it three different ways) · the branch router now only lets in replies to conversations started from inside (testing the "block everything else" part is still on my re-test list).
@@ -44,7 +44,7 @@
 
 ### The client
 
-Redgum Accounting Group Pty Ltd is a made-up accounting and tax firm with two offices.
+Koko Accounting Group Pty Ltd is a made-up accounting and tax firm with two offices.
 
 | | HQ - Melbourne CBD | Branch - Geelong |
 |---|---|---|
@@ -52,18 +52,18 @@ Redgum Accounting Group Pty Ltd is a made-up accounting and tax firm with two of
 | What lives there | Staff LAN and the application server segment (practice management and tax software) | Staff LAN |
 | Edge devices | R1 router + ASA 5505 firewall | R3 router |
 
-Why does security matter so much for a firm like this? I used the CIA triad to think it through.
+Why does security matter so much for a firm like this? Let's use the CIA triad to think it through.
 
 > [!TIP]
 > **What is the CIA triad?**
 >
 > It's the three things security tries to protect: **Confidentiality** (only the right people can see the data), **Integrity** (nobody can secretly change it) and **Availability** (it's there when people need it). Think of a bank vault: only staff get in, nobody swaps the cash for fake notes, and it opens during business hours.
 
-- **Confidentiality** - client TFNs, bank details and financial statements must stay private. Because Redgum handles TFNs, any breach involving TFN information falls under the Privacy Act's Notifiable Data Breaches (NDB) scheme, whatever the firm's turnover. In simple terms: if TFNs leak, the firm may have to report it to the regulator and tell the affected clients, and that would at least cause some reputational damage.
+- **Confidentiality** - client TFNs, bank details and financial statements must stay private. Because Koko handles TFNs, any breach involving TFN information falls under the Privacy Act's Notifiable Data Breaches (NDB) scheme, whatever the firm's turnover. In simple terms: if TFNs leak, the firm may have to report it to the regulator and tell the affected clients, and that would at least cause some reputational damage.
 - **Integrity** - if someone changed figures or bank details, clients could lose real money.
 - **Availability** - July to October is tax season, so the branch needs the HQ servers all day.
 
-### Why Redgum engaged me
+### Why Koko engaged me
 
 In this story, the firm's cyber-insurance renewal asked three questions nobody could answer "yes" to:
 
@@ -101,7 +101,7 @@ Here's the part each lab device plays in the story:
 
 There is a VPN tunnel between R1 and R3. The tunnel's traffic still physically travels through R2 (the internet), but R2 can't read it.
 
-![Redgum's topology screenshot](https://github.com/Kazu010101/CCNA_Capstone_Redgum_Perimeter_Security/blob/main/CCNA%20Capstone%20SS/Redgum's%20Network%20Topology.png)
+![Kkoko's topology screenshot](https://github.com/Kazu010101/CCNA_Capstone_Redgum_Perimeter_Security/blob/main/CCNA%20Capstone%20SS/Redgum's%20Network%20Topology.png)
 
 ### IP Addressing
 
@@ -131,7 +131,7 @@ There is a VPN tunnel between R1 and R3. The tunnel's traffic still physically t
 > [!NOTE]
 > **Lab simplifications (things I simplified on purpose)**
 >
-> - **R2 plays "the Internet".** In my lab, R2 runs OSPF with both offices, so it also learns Redgum's private routes. A real ISP would never carry private (RFC 1918) addresses like 192.168.x.x. In real life, each office would send everything to the ISP using a default route, and private traffic would only travel inside the VPN.
+> - **R2 plays "the Internet".** In my lab, R2 runs OSPF with both offices, so it also learns Koko's private routes. A real ISP would never carry private (RFC 1918) addresses like 192.168.x.x. In real life, each office would send everything to the ISP using a default route, and private traffic would only travel inside the VPN.
 > - **The server segment is a loopback** (Lo1). A loopback is a virtual interface that is always up, which makes it a handy Packet Tracer trick for pretending a whole server subnet exists.
 > - **Passwords and keys are default lab values** from the Cisco training material. Never reuse them, and never publish real ones.
 
@@ -147,7 +147,7 @@ flowchart LR
     D --> E["5 Review<br/>in Part 2"]
 ```
 
-Let's this like a small real-world job: look at what's already there, plan the fixes (and what each one costs), build and check each one, then attack the finished network. Reviewing my own work for mistakes is the last step, and it has its own note: [Part 2](CCNA_Capstone_Redgum_Part2_Review_and_Improvements.md).
+Let's treat this like a small real-world job: look at what's already there, plan the fixes (and what each one costs), build and check each one, then attack the finished network. 
 
 To keep my testing and investigating focused, I used the **Alexiou Principle**. It's four questions that stop me from poking around randomly:
 
@@ -230,7 +230,7 @@ This is the basic yet important step. I built basic connectivity first (because 
 
 ### 5.1 Foundation - addressing and OSPF
 
-**Why first:** every later control (SSH, the firewall, the IPS and the VPN) depends on the routers being able to reach each other. Layer 3 (routing) has to work before you can secure it.
+**Why first:** every later control (SSH, the firewall, the IPS and the VPN) depends on the routers being able to talk with each other. Layer 3 (routing) has to work before you can secure it.
 
 > [!TIP]
 > **What is OSPF?**
@@ -415,7 +415,7 @@ login on-failure log
 > [!NOTE]
 > **Why no** `login local` **or line passwords?**
 >
-> This one confused me at first. Once `aaa new-model` is turned on, every line automatically uses the AAA `default` login method, so the per-line `login local` and line passwords in my first draft weren't needed any more. The `enable` at the end of the method list is only a backup for when the local user database can't be used at all - typing a wrong password does not fall through to it.
+> This one confused me at first. Once `aaa new-model` is turned on, every line automatically uses the AAA `default` login method, so the per-line `login local` and line passwords in my first draft weren't needed any more. The `enable` at the end of the method list is only a backup for when the local user database can't be used at all. In this case, typing a wrong password does not fall through to it.
 
 Cisco uses privilege levels from 0 to 15 to decide which commands someone can run - the higher the number, the more power:
 
@@ -428,7 +428,7 @@ Cisco uses privilege levels from 0 to 15 to decide which commands someone can ru
 
 **Evidence from my build:** R1's running-config shows `transport input ssh`, `security passwords min-length 10` and `login on-failure log`, and PC-C gets an SSH password prompt from R1. [Test 1](#61-test-1---ssh-brute-force-against-r1) proves the lockout works.
 
-**Also worth checking:** `show ip ssh` (it should say SSH is enabled, version 2.0) and `show login` (the lockout settings, and whether the router is blocking logins right now).
+**Another evidence:** `show ip ssh` (it should say SSH is enabled, version 2.0) and `show login` (the lockout settings, and whether the router is blocking logins right now).
 
 ![show ip ssh](https://github.com/Kazu010101/CCNA_Capstone_Redgum_Perimeter_Security/blob/main/CCNA%20Capstone%20SS/CCNA%20Capstone%20show%20ip%20ssh.png)
 
