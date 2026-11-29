@@ -1,12 +1,12 @@
 
-# Securing Koko Pty Ltd: a Two-Site Network Perimeter - CCNA Capstone
+# Securing Redgum Pty Ltd: a Two-Site Network Perimeter - CCNA Capstone
 
 *Koko company is made up, but the lab is real. Every config, output and log line in this note comes from my own Cisco Packet Tracer build, unless I've marked it **Illustrative**.
 
 > [!NOTE]
 > **At a glance**
 >
-> - **The company:** Koko Accounting Group has a head office (HQ) in Melbourne CBD and a smaller branch in Geelong, about 30 staff. They store clients' tax file numbers (TFNs), so a leak would be a big deal.
+> - **The company:** Redgum Accounting Group has a head office (HQ) in Melbourne CBD and a smaller branch in Geelong, about 30 staff. They store clients' tax file numbers (TFNs), so a leak would be a big deal.
 > - **The problem:** the network was built to *work*, but not to be *safe*. Anyone could get into the devices, traffic between the two offices wasn't encrypted, nothing filtered traffic at the branch, nothing watched for attacks, and there were no useful logs.
 > - **What I did:** I assessed the network and found 10 problems, planned a fix for each one, then built and secured 3 routers, 3 switches and an ASA 5505 firewall. Then I attacked my own build to check the fixes really worked.
 > - **What happened:** password guessing over SSH got locked out after 3 tries (for 300 seconds, and every attempt was logged) · a flood of pings was blocked by the IPS (20 out of 20 dropped, each one alerted) · traffic between the offices was encrypted with AES-256 IPsec (I proved it three different ways) · the branch router now only lets in replies to conversations started from inside (testing the "block everything else" part is still on my re-test list).
@@ -44,7 +44,7 @@
 
 ### The client
 
-Koko Accounting Group Pty Ltd is a made-up accounting and tax firm with two offices.
+Redgum Accounting Group Pty Ltd is a made-up accounting and tax firm with two offices.
 
 | | HQ - Melbourne CBD | Branch - Geelong |
 |---|---|---|
@@ -59,11 +59,11 @@ Why does security matter so much for a firm like this? Let's use the CIA triad t
 >
 > It's the three things security tries to protect: **Confidentiality** (only the right people can see the data), **Integrity** (nobody can secretly change it) and **Availability** (it's there when people need it). Think of a bank vault: only staff get in, nobody swaps the cash for fake notes, and it opens during business hours.
 
-- **Confidentiality** - client TFNs, bank details and financial statements must stay private. Because Koko handles TFNs, any breach involving TFN information falls under the Privacy Act's Notifiable Data Breaches (NDB) scheme, whatever the firm's turnover. In simple terms: if TFNs leak, the firm may have to report it to the regulator and tell the affected clients, and that would at least cause some reputational damage.
+- **Confidentiality** - client TFNs, bank details and financial statements must stay private. Because Redgum handles TFNs, any breach involving TFN information falls under the Privacy Act's Notifiable Data Breaches (NDB) scheme, whatever the firm's turnover. In simple terms: if TFNs leak, the firm may have to report it to the regulator and tell the affected clients, and that would at least cause some reputational damage.
 - **Integrity** - if someone changed figures or bank details, clients could lose real money.
 - **Availability** - July to October is tax season, so the branch needs the HQ servers all day.
 
-### Why Koko engaged me
+### Why Redgum engaged me
 
 In this story, the firm's cyber-insurance renewal asked three questions nobody could answer "yes" to:
 
@@ -131,7 +131,7 @@ There is a VPN tunnel between R1 and R3. The tunnel's traffic still physically t
 > [!NOTE]
 > **Lab simplifications (things I simplified on purpose)**
 >
-> - **R2 plays "the Internet".** In my lab, R2 runs OSPF with both offices, so it also learns Koko's private routes. A real ISP would never carry private (RFC 1918) addresses like 192.168.x.x. In real life, each office would send everything to the ISP using a default route, and private traffic would only travel inside the VPN.
+> - **R2 plays "the Internet".** In my lab, R2 runs OSPF with both offices, so it also learns Redgum's private routes. A real ISP would never carry private (RFC 1918) addresses like 192.168.x.x. In real life, each office would send everything to the ISP using a default route, and private traffic would only travel inside the VPN.
 > - **The server segment is a loopback** (Lo1). A loopback is a virtual interface that is always up, which makes it a handy Packet Tracer trick for pretending a whole server subnet exists.
 > - **Passwords and keys are default lab values** from the Cisco training material. Never reuse them, and never publish real ones.
 
@@ -507,7 +507,7 @@ interface Serial0/0/1
  zone-member security OUT-ZONE
 ```
 
-**Evidence from my build:** `show policy-map type inspect zone-pair sessions` while PC-C pinged the HQ server (excerpt):
+**Evidence from my build:** `show policy-map type inspect zone-pair sessions` while PC-C pinged the HQ server:
 
 ![show policy-map type ](https://github.com/Kazu010101/CCNA_Capstone_Redgum_Perimeter_Security/blob/main/CCNA%20Capstone%20SS/CCNA%20Capstone%20SS16.png)
 
@@ -773,7 +773,7 @@ service-policy global-policy global
 What this screenshot shows:
 
 - **Enable:** typing `enable` asks for a password, so privileged mode on the ASA is protected.
-- **RSA key:** `show crypto key mypubkey rsa` lists a 1024-bit key pair called `<Default-RSA-Key>`, generated at `0:0:9 UTC March 1 1993` - nine seconds after the simulated boot. I never ran `crypto key generate rsa` on the ASA. The "Default" name and the boot-time timestamp suggest Packet Tracer's ASA made this key pair by itself, which explains why SSH from PC-C worked without a key step in my config.
+- **RSA key:** `show crypto key mypubkey rsa` lists a 1024-bit key pair called `<Default-RSA-Key>`. The "Default" name and the boot-time timestamp suggest Packet Tracer's ASA made this key pair by itself, which explains why SSH from PC-C worked without a key step in my config.
 - **Routing:** `show route` shows the default route `S* 0.0.0.0/0 via 209.165.200.233` (towards R1), plus the INSIDE network 192.168.10.0/24 on Vlan1 and the OUTSIDE network 209.165.200.232/29 on Vlan2 - matching the config above. The table also lists 209.165.200.0/29 on OUTSIDE, which isn't in my config. I haven't worked out where it comes from yet.
 - **PAT:** `show xlate` says `0 in use`. Nothing was crossing the ASA when I took this, so it doesn't show PAT in action.
 - **DHCP:** my Packet Tracer version answered `show dhcpd binding` with `% Incomplete command`, so the DHCP pool isn't shown here.
@@ -851,13 +851,13 @@ sequenceDiagram
 
 1. **Question:** can someone on the internet side sweep or flood R3 with pings - and does the IPS see it?
 2. **Data:** R2's ping results and R3's IPS alerts.
-3. **How:** an extended ping from R2 to 23.23.23.1 with a repeat count of 20. (tried `ping -t` but it is a Windows option, Cisco IOS doesn't have it.)
+3. **How:** an extended ping from R2 to 23.23.23.1 with a repeat count of 20. (tried `ping -t` but it seems like it is a Windows option, Cisco IOS doesn't have it.)
 4. **What it told me:** R2 reported `Success rate is 0 percent (0/20)`, and R3 logged one alert per packet:
 
 ![Redgum's topology screenshot](https://github.com/Kazu010101/CCNA_Capstone_Redgum_Perimeter_Security/blob/main/CCNA%20Capstone%20SS/CCNA%20Capstone%20SS25.png)
 
 - Signature 2004 is ICMP Echo Request - a normal ping. The source was 23.23.23.2 (the ISP side), and the target was R3's WAN address.
-- RiskRating 25 is low on Cisco's 0-100 scale. One alert on its own is just noise; twenty in a few seconds from the same source is a pattern worth a ticket.
+- RiskRating 25 is low on Cisco's 0-100 scale. One alert on its own is just noise; twenty in a few seconds from the same source is a pattern worth checking.
 - Earlier, a ping from R2 to the branch gateway (192.168.30.1) was dropped with the same alert, so the IPS covers anything coming in through R3's WAN interface.
 
 > [!IMPORTANT]
@@ -965,7 +965,7 @@ Every use case below relies on logs this build already produces (or will produce
 | Use case | Log source and event | Detection logic | First triage steps |
 |---|---|---|---|
 | Brute force against a network device | `SEC_LOGIN-5-LOGIN_FAILED`, `SEC_LOGIN-1-QUIET_MODE_ON` | 3+ failures from one source in 30 s, or any `QUIET_MODE_ON` | Who owns the source host? Any success afterwards? Same source hitting other devices? |
-| Brute force followed by success | `LOGIN_FAILED` then `LOGIN_SUCCESS` (after Pack B) | Success from a source with 2+ failures in the previous 10 minutes | Treat as a likely compromise: confirm with the admin, review config changes, reset credentials |
+| Brute force followed by success | `LOGIN_FAILED` then `LOGIN_SUCCESS` | Success from a source with 2+ failures in the previous 10 minutes | Treat as a likely compromise: confirm with the admin, review config changes, reset credentials |
 | Unauthorised management attempt | `SEC-6-IPACCESSLOGS` on `MGMT-ONLY` | Any hit | Scanner, misconfiguration or attacker? |
 | ICMP reconnaissance or flood at the branch edge | `IPS-4-SIGNATURE` Sig:2004 | 10+ alerts from one source in 60 s | Who owns the source? Other signatures from it? Upstream block needed? |
 | Rogue device on the staff LAN | `PORT_SECURITY-2-PSECURE_VIOLATION` | Any hit | Physical check of the port: who plugged in what? |
@@ -973,11 +973,11 @@ Every use case below relies on logs this build already produces (or will produce
 | Log source goes quiet | Any device | No messages from a device for 15+ minutes | Device down - or someone silenced it (ATT&CK T1070) |
 
 > [!WARNING]
-> **Low and slow beats a threshold**
+> **Why SIEM is needed in this environment?**
 >
-> The login block only trips at 3 failures in 30 seconds. An attacker who guesses twice, waits 31 seconds and repeats never trips it - that's more than 5,000 guesses a day. The router slows down the fast attacker; the SIEM, which looks at longer time windows, catches the slow one.
+> The login block only trips at 3 failures in 30 seconds. An attacker who guesses twice, waits 31 seconds and repeats never trips it - that's more than 5,000 guesses a day. The router slows down the fast attacker; the SIEM, which monitors at longer time windows, catches the slow one.
 
-**Illustrative** - this is the pattern the second use case alerts on once Packs B and D are in place (it's an example, not a capture from my build):
+**Illustrative** - this is the pattern the second use case alerts (it's an example, not a capture from my build):
 
 ```text
 Nov  1 14:02:05.118: %SEC_LOGIN-5-LOGIN_FAILED: Login failed [user: admin] [Source: 192.168.30.3] [localport: 22] [Reason: Login Authentication Failed] at 14:02:05 UTC Sun Nov 1 2026
@@ -1020,19 +1020,6 @@ Here's how the attacks I simulated (and a few related ones) map to ATT&CK, and w
 | [T1595.001 Scanning IP Blocks](https://attack.mitre.org/techniques/T1595/001/) | Branch WAN edge | IPS signature 2004, ZPF default deny | IPS alerts |
 | [T1498.001 Direct Network Flood](https://attack.mitre.org/techniques/T1498/001/) | Branch WAN edge | Partial (IPS); ISP-level protection on the roadmap | IPS alert volume |
 
-### 8.5 Beyond the course
-
-Packet Tracer was the course tool, so it stays my main tool here. If I rebuilt this outside the course, these tools would add the most:
-
-| Tool | What it would add |
-|---|---|
-| Wireshark | See ESP versus cleartext on the wire, and prove SSH hides credentials |
-| GNS3, Cisco CML or EVE-NG | Real IOS images with strict behaviour - the PFS mismatch would have failed |
-| Wazuh, Splunk or Elastic | Real SIEM correlation and alerting on the syslog feed |
-| Nmap | Proper scan tests of the ZPF and ASA (filtered versus closed ports) |
-| Hydra | Scripted password guessing to stress-test the login block (lab only) |
-| Snort or Suricata | Modern open-source IPS with community rule sets |
-
 ---
 
 ## 9. Summary
@@ -1041,8 +1028,7 @@ Packet Tracer was the course tool, so it stays my main tool here. If I rebuilt t
 - **What I was trying to detect:** password guessing on network devices, ping sweeps and floods at the branch edge, and unencrypted traffic between the offices.
 - **What happened:** 3 wrong SSH passwords in 13 seconds locked R1 for 300 seconds, the IPS dropped 20 out of 20 pings, and branch-to-HQ traffic travelled through the IPsec tunnel.
 - **What the logs showed:** `SEC_LOGIN` failures then quiet mode on R1, `IPS-4-SIGNATURE Sig:2004` alerts on R3, and matching encrypt/decrypt counters and SPIs on both VPN routers.
-- **Biggest challenge:** SSH to the ASA failed because R1 wasn't advertising the ASA's subnet in OSPF - not because of the firewall.
-- **What I'd improve:** my review of this build, and the fixes, are in [Part 2](CCNA_Capstone_Redgum_Part2_Review_and_Improvements.md).
+- **Biggest challange:** SSH to the ASA failed because R1 wasn't advertising the ASA's subnet in OSPF - not because of the firewall.
 - **What I'd recommend:** treat network devices as privileged assets, encrypt links between sites, block by default at every edge, and test every control by trying to break it.
 
 ---
@@ -1053,7 +1039,7 @@ If you're building something similar, these are the skills this project gave me 
 
 | Area | Demonstrated |
 |---|---|
-| CCNA | IPv4 addressing (/24, /29, /30), OSPFv2 with passive interfaces, 802.1Q trunks and native VLAN, SVIs and default gateways, standard/extended/named ACLs and wildcard masks, NAT/PAT, DHCP, SSH, NTP, syslog, port security, BPDU guard, layered troubleshooting |
+| CCNA | IPv4 addressing, OSPFv2 with passive interfaces, 802.1Q trunks and native VLAN, SVIs and default gateways, standard/extended/named ACLs and wildcard masks, NAT/PAT, DHCP, SSH, NTP, syslog, port security, BPDU guard, layered troubleshooting |
 | Network security (CCNA Security course content) | Zone-Based Policy Firewall, IOS IPS, IKE/IPsec site-to-site VPN, ASA security levels, NAT and inspection policy, AAA, login enhancements |
 | Security+ | CIA, AAA, control types including compensating controls, cryptography, hardening, security zones, fail-open vs fail-closed, risk and compliance |
 | SOC | Reading device logs, writing detection use cases, alert triage and tuning, spotting low-and-slow evasion |
