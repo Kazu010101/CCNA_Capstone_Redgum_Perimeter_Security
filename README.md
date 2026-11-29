@@ -768,7 +768,7 @@ service-policy global-policy global
 
 **Evidence from my build:** after the OSPF fix in section 7, PC-C opened an SSH session to the ASA at 209.165.200.234 - the only source the ASA accepts for SSH.
 
-![ASA CLI: show crypto key mypubkey rsa, show route and show xlate](asa_show_crypto_key_and_route.png)
+![ASA CLI: show crypto key mypubkey rsa, show route and show xlate](asa_show_crypto_key_and_route.png) TO BE UPDATED
 
 What this screenshot shows:
 
